@@ -34,6 +34,7 @@ for(const mode of [true,false])for(let level=1;level<=50;level++){
   a.lights[0].h=a.lights[0].v=true
   for(let f=0;f<60;f++)a.step(1/60)
   assert.equal(a.state,'crash')
+  assert.equal(new Set(a.pair).size,2)
   for(let f=0;f<36000&&g.state==='play';f++){
     const phase=f%420
     for(const l of g.lights){
@@ -80,3 +81,4 @@ for(let n=1;n<=50;n++){
 }
 assert.deepEqual([...sides].sort(),[-1,1])
 console.log('Left, right, no U-turns, nonstop green passed')
+

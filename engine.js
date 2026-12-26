@@ -114,7 +114,7 @@ class Traffic{
       if(free.length){
         this.source=free[Math.floor(this.rand()*free.length)]
         this.add(this.source,0)
-        this.timer=(.48+this.rand()*.79)*(1-this.level*.009)
+        this.timer=(.48+this.rand()*.79)*(1-this.level*.009)*(this.coop?1:1.15)
       }
     }
     this.cars.sort((a,b)=>b.s-a.s)
@@ -147,15 +147,17 @@ class Traffic{
       const cross=r.stops[c.next-1]
       if(cross&&Math.abs(c.s-cross.s)<10.5){
         const other=occupied.get(cross.l)
-        if(other&&other!==c.dir){this.state='crash';this.hit=cross.l;return}
-        occupied.set(cross.l,c.dir)
+        if(other&&other.dir!==c.dir){this.state='crash';this.hit=cross.l;this.pair=[other,c];return}
+        occupied.set(cross.l,c)
       }
     }
     for(const c of this.cars){
       const m=c.maneuver
       if(!m||c.s<m.entry.s)continue
       const target=m.exit.s+c.s-m.entry.s
-      if(this.cars.some(o=>o.r===m.out&&Math.abs(o.s-target)<13)){
+      const struck=this.cars.find(o=>o.r===m.out&&Math.abs(o.s-target)<13)
+      if(struck){
+        this.pair=[struck,c]
         this.hit=m.entry.l;this.state='crash';return
       }
       c.s=Math.min(target,...this.cars.filter(o=>o.r===m.out&&o.s>target).map(o=>o.s-16));c.old=Math.min(c.s,c.old+m.exit.s-m.entry.s)
@@ -170,6 +172,7 @@ class Traffic{
   }
 }
 if(typeof module!=='undefined')module.exports=Traffic
+
 
 
 

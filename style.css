@@ -190,3 +190,23 @@ button.primary{background:#113d40}
 button.secondary{background:#b8f467;color:#102c32}
 header,footer{font-variant-numeric:tabular-nums}
 @media(orientation:landscape) and (max-height:560px){article.menu h1{grid-row:1/5;align-self:center}}
+.home article.menu{background:#fff9e9;border:2px solid #183536;border-radius:19px;padding:22px;outline:0;gap:10px}
+article.menu h1{font-size:clamp(32px,9vw,43px);letter-spacing:-.055em;line-height:1.08;margin-bottom:10px;color:#193638}
+.lamps{display:flex;gap:5px;padding:5px;background:#193638;border-radius:22px;width:max-content;margin:0 0 10px}
+.lamps i{width:13px;height:13px;background:#ff5849;border-radius:50%}
+.lamps i:nth-child(2){background:#ffca43}
+.lamps i:last-child{background:#2dd982}
+article.menu button,article button{border-radius:10px}
+article.menu>button{min-height:52px;padding:0 15px}
+article.menu .primary{background:#193638;color:#fff9e9}
+article.menu .secondary{background:#ffca43}
+article.menu .row button{background:transparent;border:1px solid #b9c4b9}
+@media(orientation:landscape) and (max-height:560px){
+.home article.menu{padding:14px;column-gap:20px}
+article.menu>button{min-height:40px}
+article.menu h1{font-size:clamp(24px,6vw,38px)}
+}
+@media(prefers-reduced-motion:no-preference){
+article{animation:arrive .19s ease-out}
+@keyframes arrive{from{opacity:0;transform:translateY(8px)}}
+}

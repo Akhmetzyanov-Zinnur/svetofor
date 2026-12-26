@@ -1,5 +1,5 @@
 const prefix='svetofor-'+self.registration.scope+'-'
-const key=prefix+'flat-4'
+const key=prefix+'flat-5'
 const files=['./','index.html','style.css','icon.svg','manifest.webmanifest','engine.js','audio.js','view.js','app.js']
 self.oninstall=e=>e.waitUntil((async()=>{
   const cache=await caches.open(key)
@@ -13,3 +13,4 @@ self.onactivate=e=>e.waitUntil((async()=>{
 self.onfetch=e=>{
   if(e.request.method==='GET')e.respondWith(caches.open(key).then(async c=>(await c.match(e.request))||fetch(e.request)))
 }
+

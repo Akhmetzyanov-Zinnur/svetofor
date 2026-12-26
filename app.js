@@ -41,7 +41,7 @@ function home(){
     row(button('Как играть',()=>help(home)),sound))
   panel.className='menu'
   panel.querySelector('h2').remove()
-  panel.insertAdjacentHTML('afterbegin','<img alt="" src="icon.svg"><h1>СВЕТОФОР</h1>')
+  panel.insertAdjacentHTML('afterbegin','<h1><span class="lamps" aria-hidden="true"><i></i><i></i><i></i></span>Светофор</h1>')
 }
 function choose(mode){
   const go=()=>start(prefs[mode],mode)
@@ -50,7 +50,7 @@ function choose(mode){
 }
 function help(back,mode){
   dialog('Как играть', (mode==='team'?'Поверните телефон горизонтально и поделите карту между игроками. Можно нажимать одновременно.<br><br>':'')+
-    'Жёлтый огонёк показывает сторону поворота. Нажимайте на стрелки. Зелёная открывает проезд, красная останавливает поток.<br><br>Закройте одно направление и дайте машинам проехать, прежде чем открыть другое. Столкновение завершит игру.<br><br>Через 8 секунд ожидания машина желтеет, через 15 краснеет, через 22 чернеет. Это проигрыш. Проведите все машины за край карты.',
+    'Жёлтый огонёк показывает сторону поворота. Коснитесь кружка у стоп-линии. Зелёный открывает проезд, красный останавливает поток.<br><br>Закройте одно направление и дайте машинам проехать, прежде чем открыть другое. Столкновение завершит игру.<br><br>Через 8 секунд ожидания машина желтеет, через 15 краснеет, через 22 чернеет. Это проигрыш. Проведите все машины за край карты.',
     button(mode?'Поехали':'Понятно',back,'primary'))
 }
 function levels(mode){
@@ -82,7 +82,8 @@ function finish(){
   audio(game.state)
   if(!win)navigator.vibrate?.(90)
   active=false
-  finishTime=performance.now()+950
+  game.impactTime=performance.now()
+  finishTime=game.impactTime+(game.state==='crash'?1750:950)
 }
 function results(){
   const n=game.level,win=game.state==='win'
@@ -102,7 +103,7 @@ canvas.addEventListener('pointerdown',e=>{
   }
   if(best){
     const {l,dir}=best
-    l[dir]=!l[dir]
+    l[dir]=!l[dir];best.changed=performance.now()
   }
 })
 $('#pause').onclick=pause
@@ -132,6 +133,7 @@ function frame(t){
 home()
 requestAnimationFrame(frame)
 if('serviceWorker' in navigator && location.protocol!=='file:')navigator.serviceWorker.register('./sw.js').catch(()=>{})
+
 
 
 
