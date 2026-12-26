@@ -178,3 +178,15 @@ footer{background:#31474e;padding:5px}
 .menu img{width:min(64px,15vh);transform:none}
 article.menu h1{font-size:clamp(26px,8vw,36px);margin:0 0 4px}
 @media(orientation:landscape) and (max-height:560px){article.menu{padding:10px;gap:7px} .menu img{grid-row:1/3}h1{grid-row:3/5}}
+:root{--ink:#102c32}
+body,button{font-family:"Helvetica Neue",Arial,sans-serif}
+article,article.menu{background:#f6f8f2;border:0;outline:none;border-radius:8px;padding:18px}
+article.menu h1{text-align:left;letter-spacing:-.045em;font-weight:800;line-height:1}
+article.menu img{display:none}
+button,header button,.grid button{border-radius:5px;font-weight:600}
+article.menu>button{text-align:left;justify-content:space-between}
+article.menu>button:after{content:"→";font-size:20px}
+button.primary{background:#113d40}
+button.secondary{background:#b8f467;color:#102c32}
+header,footer{font-variant-numeric:tabular-nums}
+@media(orientation:landscape) and (max-height:560px){article.menu h1{grid-row:1/5;align-self:center}}

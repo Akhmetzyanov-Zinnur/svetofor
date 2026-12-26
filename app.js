@@ -50,7 +50,7 @@ function choose(mode){
 }
 function help(back,mode){
   dialog('Как играть', (mode==='team'?'Поверните телефон горизонтально и поделите карту между игроками. Можно нажимать одновременно.<br><br>':'')+
-    'Нажимайте на круглые стрелки. Зелёная открывает проезд, красная останавливает поток.<br><br>Закройте одно направление и дайте машинам проехать, прежде чем открыть другое. Столкновение завершит игру.<br><br>Через 8 секунд ожидания машина желтеет, через 15 краснеет, через 22 чернеет. Это проигрыш. Проведите все машины за край карты.',
+    'Жёлтый огонёк показывает сторону поворота. Нажимайте на стрелки. Зелёная открывает проезд, красная останавливает поток.<br><br>Закройте одно направление и дайте машинам проехать, прежде чем открыть другое. Столкновение завершит игру.<br><br>Через 8 секунд ожидания машина желтеет, через 15 краснеет, через 22 чернеет. Это проигрыш. Проведите все машины за край карты.',
     button(mode?'Поехали':'Понятно',back,'primary'))
 }
 function levels(mode){
@@ -102,7 +102,7 @@ canvas.addEventListener('pointerdown',e=>{
   }
   if(best){
     const {l,dir}=best
-    l[dir]=!l[dir];audio(l[dir]?'open':'close')
+    l[dir]=!l[dir]
   }
 })
 $('#pause').onclick=pause
@@ -118,7 +118,7 @@ function frame(t){
       game.step(1/60)
       elapsed-=1/60
       if(demo){
-        game.cars=game.cars.filter(c=>c.dir==='h')
+        game.cars=game.cars.filter(c=>c.dir==='h'&&!c.r.deadEnd);for(const c of game.cars)c.turn=null
         game.done=0;if(game.source?.dir==='v')game.source=game.routes[0]
       }else if(game.state!=='play'){finish();break}
     }
@@ -132,6 +132,7 @@ function frame(t){
 home()
 requestAnimationFrame(frame)
 if('serviceWorker' in navigator && location.protocol!=='file:')navigator.serviceWorker.register('./sw.js').catch(()=>{})
+
 
 
 

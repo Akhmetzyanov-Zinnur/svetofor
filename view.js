@@ -10,7 +10,9 @@ function layout(g){
   const wide=W>H
   S=Math.min((wide?H:W)/400,(wide?W:H)/700)
   angleOffset=wide?-Math.PI/2:0
-  project=({x,y})=>wide?[W/2+(y-350)*S,H/2-(x-200)*S]:[W/2+(x-200)*S,H/2+(y-350)*S]
+  const sx=(wide?H:W)/400,sy=(wide?W:H)/700
+  project=({x,y})=>wide?[y*sy,H-x*sx]:[x*sx,y*sy]
+  angleOffset=a=>Math.atan2(Math.sin(a)*sy,Math.cos(a)*sx)-(wide?Math.PI/2:0)
   const bg=sheet.getContext('2d')
   bg.setTransform(d,0,0,d,0,0)
   ctx.setTransform(d,0,0,d,0,0)
@@ -30,7 +32,7 @@ function layout(g){
   targets=[]
   const radius=Math.max(8.5,11*S)
   for(const r of g.routes)for(const stop of r.stops){
-    const p=r.at(stop.s-24),a=p.angle+angleOffset
+    const p=r.at(stop.s-24),a=angleOffset(p.angle)
     const [u,v]=project(p)
     let best=-Infinity,q
     for(const sign of [1,-1])for(const shift of [0,7,-7,14,-14]){
@@ -54,11 +56,24 @@ function paint(g,t){
   if(!project)return
   ctx.drawImage(sheet,0,0,W,H)
   for(const c of g.cars){
-    const p=c.r.at(c.old+(c.s-c.old)*Math.min(1,elapsed*60))
+    const s=c.old+(c.s-c.old)*Math.min(1,elapsed*60)
+    const p=c.r.at(s)
+    const m=c.turned||c.maneuver||c.turn
+    const delta=m?s-(c.turned?m.exit.s:m.entry.s):-Infinity
+    if(Math.abs(delta)<11){
+      const a=m.from.at(m.entry.s-11),b=m.out.at(m.exit.s+11),o=m.entry.l
+      const u=(delta+11)/22,v=1-u
+      for(const k of ['x','y'])p[k]=v*v*a[k]+2*u*v*o[k]+u*u*b[k]
+      p.angle=Math.atan2(v*(o.y-a.y)+u*(b.y-o.y),v*(o.x-a.x)+u*(b.x-o.x))
+    }
     ctx.save()
-    ctx.translate(...project(p));ctx.rotate(p.angle+angleOffset)
-    ctx.fillStyle=c.wait>=21.999?'#080b10':c.wait>=15?'#ff6057':c.wait>=8?'#ffda49':'#59ee99'
+    ctx.translate(...project(p));ctx.rotate(angleOffset(p.angle))
+    ctx.fillStyle=c.wait>=21.999?'#080b10':c.wait>=15?'#ff352c':c.wait>=8?'#ffe600':'#1cff70'
     ctx.fillRect(-6.5*S,-3.6*S,13*S,7.2*S)
+    if(delta>=-76&&delta<10&&t%640<340){
+      ctx.fillStyle='#ffdd00'
+      ctx.fillRect(1*S,(m.side>0?3:-6)*S,6*S,3*S)
+    }
     ctx.restore()
   }
   for(const q of targets){
@@ -74,3 +89,4 @@ function paint(g,t){
     ctx.beginPath();ctx.arc(...project(g.hit),S*(19+4*Math.sin(t*.015)),0,Math.PI*2);ctx.stroke()
   }
 }
+

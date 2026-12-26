@@ -29,15 +29,15 @@ for(const mode of [true,false])for(let level=1;level<=50;level++){
     const j=r.stops.findIndex(s=>s.l===a.lights[0])
     if(j<0)continue
     a.add(r,r.stops[j].s-24)
-    a.cars.at(-1).next=j
+    a.cars.at(-1).next=j;a.plan(a.cars.at(-1))
   }
   a.lights[0].h=a.lights[0].v=true
   for(let f=0;f<60;f++)a.step(1/60)
   assert.equal(a.state,'crash')
   for(let f=0;f<36000&&g.state==='play';f++){
-    const phase=f%600
+    const phase=f%420
     for(const l of g.lights){
-      l.h=phase<234;l.v=phase>=300&&phase<534
+      l.h=phase<154;l.v=phase>=210&&phase<364
     }
     g.step(1/60)
     const front=new Map()
@@ -59,3 +59,24 @@ for(let i=1;i<=1320;i++){
 }
 assert.equal(blocked.state,'timeout')
 console.log('100 maps passed, crashes, speeds, timers, minimum spacing',minGap)
+
+
+const sides=new Set()
+for(let n=1;n<=50;n++){
+  const g=new Traffic(n,false)
+  for(const r of g.routes){
+    assert.equal(r.stops.length,new Set(r.stops.map(s=>s.l)).size)
+    for(const s of r.stops)sides.add(s.turn.side)
+  }
+  g.timer=100
+  g.cars=[]
+  const r=g.routes.find(r=>r.dir==='v')
+  g.add(r,r.stops[0].s-65)
+  for(const l of g.lights)l.v=true
+  for(let i=0;i<70;i++){
+    g.step(1/60)
+    if(i>25)assert.equal(g.cars[0].speed,59)
+  }
+}
+assert.deepEqual([...sides].sort(),[-1,1])
+console.log('Left, right, no U-turns, nonstop green passed')

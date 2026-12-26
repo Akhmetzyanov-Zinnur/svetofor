@@ -1,5 +1,5 @@
 const prefix='svetofor-'+self.registration.scope+'-'
-const key=prefix+'flat-3'
+const key=prefix+'flat-4'
 const files=['./','index.html','style.css','icon.svg','manifest.webmanifest','engine.js','audio.js','view.js','app.js']
 self.oninstall=e=>e.waitUntil((async()=>{
   const cache=await caches.open(key)

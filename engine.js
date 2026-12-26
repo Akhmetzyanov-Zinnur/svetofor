@@ -31,7 +31,7 @@ class Traffic{
     this.state='play';this.routes=[];this.lights=[]
     this.build()
     for(const r of this.routes){
-      for(let i=0;i<3;i++)this.add(r,r.stops[0].s-24-i*16)
+      for(let i=0;i<2+(this.routes.indexOf(r)%2);i++)this.add(r,r.stops[0].s-24-i*16)
     }
     this.burst=0
   }
@@ -62,7 +62,7 @@ class Traffic{
       for(let i=0;i<lanes.length;i++){
         const r=new Route(dir)
         this.routes.push(r)
-        let reverse=this.rand()<.5
+        const reverse=(i+level+Number(h))%2===0
         const trace=(p,q)=>{
           const n=Math.ceil(Math.abs(q-p)/2)
           for(let j=1;j<=n;j++){
@@ -81,47 +81,61 @@ class Traffic{
         }
         const start=reverse?span+76:-76
         r.point(...(h?warp(start,lanes[i]):warp(lanes[i],start)))
-        // Join neighbouring legs with a continuous hairpin along the outside.
-        if(i+1<lanes.length&&(h ? (level%3!==1&&i===level%2) : (i===0||this.rand()<.55))){
-          const edge=reverse?56:span-56
-          leg(start,edge)
-          const a=lanes[i],b=lanes[i+1]
-          for(let j=1;j<=96;j++){
-            const t=Math.PI*j/96
-            const lateral=a+(b-a)*(1-Math.cos(t))/2
-            const axial=edge+(reverse?-1:1)*(h?19:33)*Math.sin(t)
-            r.point(...(h?warp(axial,lateral):warp(lateral,axial)))
-          }
-          i++;reverse=!reverse
-          leg(edge,start)
-        }else leg(start,span-start)
+
+        r.deadEnd=h&&(i+level)%3===1
+        leg(start,r.deadEnd?(reverse?across[0]:across.at(-1)):span-start)
       }
     }
+    for(const r of this.routes)for(const stop of r.stops){
+      const out=this.routes.find(q=>q!==r&&q.stops.some(z=>z.l===stop.l))
+      const index=out.stops.findIndex(z=>z.l===stop.l)
+      const exit=out.stops[index]
+      const delta=out.at(exit.s).angle-r.at(stop.s).angle
+      stop.turn={out,index,exit,side:Math.sign(Math.sin(delta)),entry:stop,from:r}
+    }
+  }
+  plan(c){
+    const stop=c.r.stops[c.next]
+    c.turn=null
+    if(!stop||c.turned)return
+    const required=c.r.deadEnd&&stop===c.r.stops.at(-1)
+    if(required||(c.dir==='h'&&this.rand()<.32))c.turn=stop.turn
   }
   add(r,s){
-    this.cars.push({r,dir:r.dir,s,old:s,wait:0,speed:0,next:0})
+    const c={r,dir:r.dir,s,old:s,wait:0,speed:0,next:0}
+    this.plan(c)
+    this.cars.push(c)
   }
   step(dt){
     if(this.state!=='play')return
     this.timer-=dt
     if(this.timer<=0&&this.cars.length+this.done<this.total){
-      if(!this.burst){
-        this.source=this.routes[Math.floor(this.rand()*this.routes.length)]
-        this.burst=3+Math.floor(this.rand()*3)
-      }
-      if(!this.cars.some(c=>c.r===this.source&&c.s<16)){
+      const free=this.routes.filter(r=>r!==this.source&&!this.cars.some(c=>c.r===r&&c.s<18))
+      if(free.length){
+        this.source=free[Math.floor(this.rand()*free.length)]
         this.add(this.source,0)
-        this.burst--;this.timer=this.burst ? .31 : Math.max(.45,2.1-this.level*.033)
+        this.timer=(.48+this.rand()*.79)*(1-this.level*.009)
       }
     }
+    this.cars.sort((a,b)=>b.s-a.s)
     const heads=new Map(),occupied=new Map()
     for(const c of this.cars){
       const r=c.r,front=heads.get(r)??Infinity
       const stop=r.stops[c.next]
       let limit=front-16
       if(stop){
-        if(!stop.l[c.dir]||front<stop.s+36)limit=Math.min(limit,stop.s-24)
-        else if(c.s>=stop.s-24-.001)c.next++
+        const m=c.turn
+        const out=m?m.out:r,exit=m?m.exit:stop
+        const after=out.stops[(m?m.index:c.next)+1]
+        let blocked=false
+        if(after){
+          const count=this.cars.filter(o=>o!==c&&((o.r===out&&o.s>exit.s-23.999&&o.s<=after.s-23.999)||(o.maneuver&&o.maneuver.exit===exit))).length
+          blocked=after.s-exit.s-24-count*16<15 && (!after.l[out.dir] || front<exit.s+36 || !!m)
+        }
+        if(!stop.l[c.dir]||blocked)limit=Math.min(limit,stop.s-24)
+        else if(c.s>=stop.s-24-.001){
+          c.next++;c.maneuver=c.turn;this.plan(c)
+        }
       }
       const space=Math.max(0,limit-c.s)
       c.old=c.s
@@ -137,7 +151,18 @@ class Traffic{
         occupied.set(cross.l,c.dir)
       }
     }
-    this.cars=this.cars.filter(c=>{
+    for(const c of this.cars){
+      const m=c.maneuver
+      if(!m||c.s<m.entry.s)continue
+      const target=m.exit.s+c.s-m.entry.s
+      if(this.cars.some(o=>o.r===m.out&&Math.abs(o.s-target)<13)){
+        this.hit=m.entry.l;this.state='crash';return
+      }
+      c.s=Math.min(target,...this.cars.filter(o=>o.r===m.out&&o.s>target).map(o=>o.s-16));c.old=Math.min(c.s,c.old+m.exit.s-m.entry.s)
+      c.r=m.out;c.dir=m.out.dir;c.next=m.index+1
+      c.turned=m;c.maneuver=null;c.turn=null
+    }
+    this.cars.sort((a,b)=>b.s-a.s);this.cars=this.cars.filter(c=>{
       if(c.s<c.r.length)return true
       this.done++;return false
     })
@@ -145,5 +170,10 @@ class Traffic{
   }
 }
 if(typeof module!=='undefined')module.exports=Traffic
+
+
+
+
+
 
 
