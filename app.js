@@ -30,7 +30,7 @@ function dialog(title,desc,...buttons){
 }
 function home(){
   document.body.className='home'
-  game=new Traffic(17,true)
+  game=new Traffic(12,true)
   for(const l of game.lights)l.h=true
   layout(game)
   const sound=button(soundText(),toggle)
@@ -50,7 +50,7 @@ function choose(mode){
 }
 function help(back,mode){
   dialog('Как играть', (mode==='team'?'Поверните телефон горизонтально и поделите карту между игроками. Можно нажимать одновременно.<br><br>':'')+
-    'Нажимайте на круглые стрелки. Зелёная открывает проезд, красная останавливает поток.<br><br>Закройте одно направление и дайте машинам проехать, прежде чем открыть другое. Столкновение завершит игру.<br><br>Через 8 секунд ожидания машина желтеет, через 15 краснеет, через 22 чернеет. Это проигрыш. Выпустите все машины из города.',
+    'Нажимайте на круглые стрелки. Зелёная открывает проезд, красная останавливает поток.<br><br>Закройте одно направление и дайте машинам проехать, прежде чем открыть другое. Столкновение завершит игру.<br><br>Через 8 секунд ожидания машина желтеет, через 15 краснеет, через 22 чернеет. Это проигрыш. Проведите все машины за край карты.',
     button(mode?'Поехали':'Понятно',back,'primary'))
 }
 function levels(mode){
@@ -86,7 +86,7 @@ function finish(){
 }
 function results(){
   const n=game.level,win=game.state==='win'
-  const title=win?(n===50?'Город свободен!':'Уровень пройден!'):game.state==='crash'?'Авария!':'Пробка!'
+  const title=win?(n===50?'Все дороги свободны!':'Уровень пройден!'):game.state==='crash'?'Авария!':'Пробка!'
   const desc=win?(n===50?'Все 50 уровней пройдены. ':'')+'Проехало машин — '+game.done:
     game.state==='crash'?'Дождитесь, когда перекрёсток освободится.':'Машина простояла 22 секунды.'
   dialog(title,desc,win&&n<50?button('Дальше  →',()=>start(n+1,prefs.mode),'primary'):button('Ещё раз',retry,'primary'),button('Уровни',()=>levels(prefs.mode)),button('В меню',home))
@@ -98,7 +98,7 @@ canvas.addEventListener('pointerdown',e=>{
   let best,dist=Infinity
   for(const q of targets){
     const d=Math.hypot(q.x-e.clientX+b.left,q.y-e.clientY+b.top)
-    if(d<dist&&d<=Math.max(q.rad+9,S*.23)){best=q;dist=d}
+    if(d<dist&&d<=Math.max(q.rad+9,S*20)){best=q;dist=d}
   }
   if(best){
     const {l,dir}=best
@@ -119,7 +119,7 @@ function frame(t){
       elapsed-=1/60
       if(demo){
         game.cars=game.cars.filter(c=>c.dir==='h')
-        game.done=0
+        game.done=0;if(game.source?.dir==='v')game.source=game.routes[0]
       }else if(game.state!=='play'){finish();break}
     }
     if(!demo)$('#score').textContent=game.done+' / '+game.total
@@ -132,3 +132,6 @@ function frame(t){
 home()
 requestAnimationFrame(frame)
 if('serviceWorker' in navigator && location.protocol!=='file:')navigator.serviceWorker.register('./sw.js').catch(()=>{})
+
+
+
