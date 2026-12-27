@@ -50,7 +50,7 @@ function choose(mode){
 }
 function help(back,mode){
   dialog('Как играть', (mode==='team'?'Поверните телефон горизонтально и поделите карту между игроками. Можно нажимать одновременно.<br><br>':'')+
-    'Жёлтый огонёк показывает сторону поворота. Коснитесь кружка у стоп-линии. Зелёный открывает проезд, красный останавливает поток.<br><br>Закройте одно направление и дайте машинам проехать, прежде чем открыть другое. Столкновение завершит игру.<br><br>Через 8 секунд ожидания машина желтеет, через 15 краснеет, через 22 чернеет. Это проигрыш. Проведите все машины за край карты.',
+    'Жёлтый огонёк показывает сторону поворота. Стрелка на светофоре указывает направление потока. Коснитесь её, чтобы сменить сигнал. Зелёный открывает проезд, красный останавливает поток.<br><br>Закройте одно направление и дайте машинам проехать, прежде чем открыть другое. Столкновение завершит игру.<br><br>Через 8 секунд ожидания машина желтеет, через 15 краснеет, через 22 чернеет. Это проигрыш. Проведите все машины за край карты.',
     button(mode?'Поехали':'Понятно',back,'primary'))
 }
 function levels(mode){
@@ -79,11 +79,11 @@ function finish(){
     prefs[prefs.mode]=Math.max(prefs[prefs.mode],Math.min(50,n+1))
     save()
   }
-  audio(game.state)
+  audio(game.state==='timeout' ? 'crash' : game.state)
   if(!win)navigator.vibrate?.(90)
   active=false
   game.impactTime=performance.now()
-  finishTime=game.impactTime+(game.state==='crash'?1750:950)
+  finishTime=game.impactTime+(win ? 950 : 1850)
 }
 function results(){
   const n=game.level,win=game.state==='win'
@@ -133,6 +133,8 @@ function frame(t){
 home()
 requestAnimationFrame(frame)
 if('serviceWorker' in navigator && location.protocol!=='file:')navigator.serviceWorker.register('./sw.js').catch(()=>{})
+
+
 
 
 

@@ -85,7 +85,9 @@ function paint(g,t){
       ctx.scale(1-.16*Math.min(1,age*20),1)
     }
     ctx.fillStyle=c.wait>=21.999?'#080b10':c.wait>=15?'#ff352c':c.wait>=8?'#ffe600':'#1cff70'
-    ctx.fillRect(-6.5*S,-3.6*S,13*S,7.2*S)
+    ctx.beginPath()
+    ctx.roundRect(-6.5*S,-3.6*S,13*S,7.2*S,1.85*S)
+    ctx.fill()
     if(delta>=-76&&delta<10&&t%640<340){
       ctx.fillStyle='#ffdd00'
       ctx.fillRect(1*S,(m.side>0?3:-6)*S,6*S,3*S)
@@ -103,16 +105,48 @@ function paint(g,t){
     ctx.lineWidth=Math.max(1.6,q.rad*.19)
     ctx.strokeStyle='#20353b'
     ctx.stroke()
+    ctx.rotate(q.a)
+    ctx.scale(q.rad,q.rad)
+    ctx.beginPath()
+    ctx.moveTo(-.46,0);ctx.lineTo(.46,0)
+    ctx.moveTo(.06,-.39);ctx.lineTo(.46,0);ctx.lineTo(.06,.39)
+    ctx.strokeStyle='#122931'
+    ctx.lineWidth=.21
+    ctx.lineJoin=ctx.lineCap='round'
+    ctx.stroke()
     ctx.restore()
   }
-  if(g.pair){
-    if(age<1.8)sparks(ctx,...project(g.hit),age,S)
-  }else if(g.hit){
-    ctx.strokeStyle='#d93239';ctx.lineWidth=3
-    ctx.beginPath();ctx.arc(...project(g.hit),S*(19+4*Math.sin(t*.015)),0,Math.PI*2);ctx.stroke()
+  if(g.hit){
+    const explosionAge=age-(g.state==='timeout' ? .16 : 0)
+    if(explosionAge>=0&&explosionAge<1.8)sparks(ctx,...project(g.hit),explosionAge,S)
   }
 }
 function sparks(ctx,x,y,t,S){ctx.save();
+  if(t<.46){
+    ctx.save()
+    ctx.translate(x,y)
+    ctx.scale(S,S)
+    const u=t/.46, spread=1-(1-u)**5
+    ctx.globalAlpha=(1-u)**2
+    ctx.strokeStyle='#fff7c2'
+    ctx.lineWidth=2.5*(1-u)
+    ctx.beginPath();ctx.arc(0,0,5+25*spread,0,Math.PI*2);ctx.stroke()
+    // Offset the flame lobes so the fire breaks up as it cools.
+    for(let i=0;i<8;i++){
+      const a=i*2.4,d=spread*(7+i%4*2)
+      const r=(3+8*spread)*(1-u)*(1+(i%3)*.12)
+      const px=Math.cos(a)*d,py=Math.sin(a)*d-u*8
+      ctx.globalAlpha=1-u*u
+      ctx.fillStyle='#ff6320'
+      ctx.beginPath();ctx.arc(px,py,r,0,Math.PI*2);ctx.fill()
+      ctx.fillStyle='#ffbe28'
+      ctx.beginPath();ctx.arc(px*.78,py*.8,r*.83,0,Math.PI*2);ctx.fill()
+    }
+    ctx.globalAlpha=Math.max(0,1-u*2)
+    ctx.fillStyle='#ffffdf'
+    ctx.beginPath();ctx.arc(0,0,7+7*spread,0,Math.PI*2);ctx.fill()
+    ctx.restore()
+  }
   const n=12;
   const dt=(1-Math.exp(-4*t))*.72;
   for(let i=0;i<n;i++){const a=i*2.4+0.3;
@@ -124,4 +158,6 @@ function sparks(ctx,x,y,t,S){ctx.save();
   const oy=y-15*S*t-6*S;
   const r=(12+j*6)*S*t;
   const g=ctx.createRadialGradient(ox,oy,0,ox,oy,r);g.addColorStop(0,`rgba(80,80,80,${(0.3*(1-t/1.8)).toFixed(3)})`);g.addColorStop(1,'rgba(80,80,80,0)');ctx.fillStyle=g;ctx.beginPath();ctx.arc(ox,oy,r,0,6.28);ctx.fill();}ctx.restore()}
+
+
 
